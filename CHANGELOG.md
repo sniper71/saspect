@@ -7,6 +7,7 @@
 - Ajout : DNS filtrant Quad9 dans la sandbox, et blocage du DNS local.
 - Ajout : outil de signature et option `-ExigerSignature` à l'installation.
 - Ajout : journal Windows, qui peut être centralisé.
+- Ajout : étapes visibles et chronométrées dans la sandbox, et message clair si le lien ne s'ouvre pas.
 - Sécurité : les caractères cachés d'un nom de fichier sont rendus visibles.
 - Changement : 3 minutes d'attente au démarrage de la sandbox au lieu de 90 secondes.
 

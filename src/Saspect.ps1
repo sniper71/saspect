@@ -223,7 +223,7 @@ function Open-Lien([string]$Adresse) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Invite-Lien.ps1') -Destination (Join-Path $session 'partage\demarrer.ps1')
     # Seul le nom du site est journalise : un lien complet peut contenir un jeton prive.
     Write-Journal 'Lien' $analyse.Hote '' "Ouvert dans la sandbox ($($analyse.Alertes.Count) alerte(s))"
-    Start-Sandbox $session $true "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $DossierSas\demarrer.ps1"
+    Start-Sandbox $session $true "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $DossierSas\demarrer.ps1"
 }
 
 # ---------- Autotest ----------
