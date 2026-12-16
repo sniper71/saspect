@@ -10,9 +10,9 @@ if (-not [Environment]::Is64BitProcess) { throw 'Lancez la version 64 bits de Po
 # Program Files : un compte sans droits administrateur ne peut pas modifier l'outil.
 $cible = Join-Path $env:ProgramFiles 'SasSecurise'
 New-Item -ItemType Directory -Path $cible -Force | Out-Null
-foreach ($nom in 'SasSecurise.ps1', 'Desinstaller.ps1') {
+foreach ($nom in 'src\SasSecurise.ps1', 'src\Analyse.psm1', 'src\Invite-Lien.ps1', 'Desinstaller.ps1') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $nom) -Destination $cible -Force
-    Unblock-File -LiteralPath (Join-Path $cible $nom)
+    Unblock-File -LiteralPath (Join-Path $cible (Split-Path $nom -Leaf))
 }
 
 $ps     = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'

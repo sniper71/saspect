@@ -1,0 +1,31 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell   # Windows PowerShell 5.1, comme sur les postes
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Installer les outils de test
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module Pester -RequiredVersion 5.6.1 -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.23.0 -Force -Scope CurrentUser
+      - name: Verifier le code
+        run: |
+          $r = @(Invoke-ScriptAnalyzer -Path . -Recurse)
+          $r | Format-Table Severity, RuleName, ScriptName, Line -AutoSize
+          if ($r | Where-Object { "$($_.Severity)" -in 'Error', 'ParseError' }) { exit 1 }
+      - name: Lancer les tests
+        run: |
+          Import-Module Pester -RequiredVersion 5.6.1
+          Invoke-Pester -Path tests -Output Detailed -CI

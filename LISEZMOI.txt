@@ -1,4 +1,4 @@
-﻿SAS SÉCURISÉ - version 0.1 (à tester sur un seul PC avant tout déploiement)
+﻿SAS SÉCURISÉ - version 0.2.0-dev (à tester sur un seul PC avant tout déploiement)
 
 INSTALLER
 1. Extrayez le zip dans C:\SasInstall
