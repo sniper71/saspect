@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions" revision="1.0" schemaVersion="1.0">
+  <policyNamespaces>
+    <target prefix="saspect" namespace="Saspect.Policies" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SaspectVersion" displayName="$(string.SaspectVersion)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Saspect" displayName="$(string.Saspect)" />
+  </categories>
+  <policies>
+    <policy name="NomsProteges" class="Machine" displayName="$(string.NomsProteges)" explainText="$(string.NomsProteges_Aide)" key="SOFTWARE\Policies\Saspect" presentation="$(presentation.NomsProteges)">
+      <parentCategory ref="Saspect" />
+      <supportedOn ref="SaspectVersion" />
+      <elements>
+        <multiText id="NomsProteges" valueName="NomsProteges" required="true" />
+      </elements>
+    </policy>
+    <policy name="SitesInterdits" class="Machine" displayName="$(string.SitesInterdits)" explainText="$(string.SitesInterdits_Aide)" key="SOFTWARE\Policies\Saspect" presentation="$(presentation.SitesInterdits)">
+      <parentCategory ref="Saspect" />
+      <supportedOn ref="SaspectVersion" />
+      <elements>
+        <multiText id="SitesInterdits" valueName="SitesInterdits" required="true" />
+      </elements>
+    </policy>
+    <policy name="ExtensionsRefusees" class="Machine" displayName="$(string.ExtensionsRefusees)" explainText="$(string.ExtensionsRefusees_Aide)" key="SOFTWARE\Policies\Saspect" presentation="$(presentation.ExtensionsRefusees)">
+      <parentCategory ref="Saspect" />
+      <supportedOn ref="SaspectVersion" />
+      <elements>
+        <multiText id="ExtensionsRefusees" valueName="ExtensionsRefusees" required="true" />
+      </elements>
+    </policy>
+    <policy name="AdresseSignalement" class="Machine" displayName="$(string.AdresseSignalement)" explainText="$(string.AdresseSignalement_Aide)" key="SOFTWARE\Policies\Saspect" presentation="$(presentation.AdresseSignalement)">
+      <parentCategory ref="Saspect" />
+      <supportedOn ref="SaspectVersion" />
+      <elements>
+        <text id="AdresseSignalement" valueName="AdresseSignalement" required="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

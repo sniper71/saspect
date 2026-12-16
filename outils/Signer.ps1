@@ -18,7 +18,7 @@ if (-not $cert) { throw 'Certificat de signature introuvable.' }
 $racine = Split-Path $PSScriptRoot -Parent
 New-Item -ItemType Directory -Path $Destination | Out-Null
 $Destination = (Get-Item -LiteralPath $Destination).FullName
-foreach ($nom in 'Installer.ps1', 'Desinstaller.ps1', 'LISEZMOI.txt', 'src', 'extension') {
+foreach ($nom in 'Installer.ps1', 'Desinstaller.ps1', 'LISEZMOI.txt', 'src', 'extension', 'gpo') {
     Copy-Item -LiteralPath (Join-Path $racine $nom) -Destination $Destination -Recurse
 }
 Get-ChildItem -LiteralPath $Destination -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1' } | ForEach-Object {

@@ -23,7 +23,7 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 
 Import-Module (Join-Path $PSScriptRoot 'Analyse.psm1') -Force
 
-$Version     = '0.3.0-dev'
+$Version     = '0.4.0-dev'
 $Titre       = 'Saspect'
 $Racine      = Join-Path $env:LOCALAPPDATA 'Saspect'
 $Sessions    = Join-Path $Racine 'sessions'
@@ -42,13 +42,53 @@ function Show-Message([string]$Texte, [string]$Icone = 'Information', [string]$B
     } finally { $proprietaire.Dispose() }
 }
 
+# ---------- Reglages ----------
+# Lus uniquement dans HKLM\SOFTWARE\Policies : un compte standard ne peut pas les modifier.
+function Get-Reglages {
+    $r = @{ NomsProteges = @(); SitesInterdits = @(); ExtensionsRefusees = @(); AdresseSignalement = ''; Ignores = @() }
+    $cle = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Saspect')
+    if ($null -eq $cle) { return $r }
+    try {
+        $formats = @{
+            NomsProteges       = '^[a-z0-9-]+(\.[a-z0-9-]+)+$'
+            SitesInterdits     = '^[a-z0-9-]+(\.[a-z0-9-]+)+$'
+            ExtensionsRefusees = '^[a-z0-9]{1,10}$'
+        }
+        foreach ($nom in $formats.Keys) {
+            foreach ($v in @($cle.GetValue($nom, @()))) {
+                $v = "$v".Trim().TrimStart('.').ToLowerInvariant()
+                if (-not $v) { continue }
+                if ($v -match $formats[$nom]) { $r[$nom] += $v } else { $r.Ignores += "$nom : $v" }
+            }
+        }
+        $mail = "$($cle.GetValue('AdresseSignalement', ''))".Trim()
+        if ($mail -match '^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$') { $r.AdresseSignalement = $mail }
+        elseif ($mail) { $r.Ignores += "AdresseSignalement : $mail" }
+    } finally { $cle.Close() }
+    return $r
+}
+
+# Prepare un message dans la messagerie de la personne, qui reste libre de l'envoyer.
+function Send-Signalement([string]$Quoi, [string[]]$Alertes, [string]$Empreinte) {
+    # Les points sont neutralises pour que le nom du site ne devienne pas un lien cliquable.
+    $sur = $Quoi.Replace('.', '[.]')
+    if ($sur.Length -gt 300) { $sur = $sur.Substring(0, 300) + '...' }
+    $corps = "Bonjour,`r`n`r`nSaspect m'a averti au sujet de cet élément :`r`n$sur`r`n"
+    if ($Empreinte) { $corps += "SHA-256 : $Empreinte`r`n" }
+    foreach ($a in $Alertes) { if ($a) { $corps += "- $a`r`n" } }
+    $corps += "`r`nPoste : $env:COMPUTERNAME`r`nD'où vient cet élément (expéditeur, site...) : "
+    $sujet = [Uri]::EscapeDataString('Signalement Saspect')
+    Start-Process "mailto:$($Reglages.AdresseSignalement)?subject=$sujet&body=$([Uri]::EscapeDataString($corps))"
+}
+
 # Rend visibles les caracteres qui falsifient l'affichage d'un nom.
 function Format-Nom([string]$Nom) {
     return ($Nom -replace '[\u0000-\u001F\u200B-\u200F\u202A-\u202E\u2066-\u2069]', '[caractère caché]')
 }
 
 # Fenetre de decision. Renvoie $true seulement si la personne clique sur "Ouvrir".
-function Show-Verdict([string]$Quoi, [string[]]$Alertes, [string]$Note) {
+# Avec -Bloque, il n'y a pas de bouton pour ouvrir.
+function Show-Verdict([string]$Quoi, [string[]]$Alertes, [string]$Note, [string]$Empreinte = '', [switch]$Bloque) {
     $nombre = @($Alertes | Where-Object { $_ }).Count
     $f = New-Object System.Windows.Forms.Form
     try {
@@ -67,7 +107,10 @@ function Show-Verdict([string]$Quoi, [string[]]$Alertes, [string]$Note) {
         $bandeau.AutoSize = $false; $bandeau.Width = 480; $bandeau.Height = 44
         $bandeau.TextAlign = 'MiddleCenter'; $bandeau.ForeColor = [System.Drawing.Color]::White
         $bandeau.Font = New-Object System.Drawing.Font('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)
-        if ($nombre -ge 1) {
+        if ($Bloque) {
+            $bandeau.Text = 'Bloqué par Saspect'
+            $bandeau.BackColor = [System.Drawing.Color]::FromArgb(179, 38, 30)
+        } elseif ($nombre -ge 1) {
             $bandeau.Text = "$nombre indice(s) suspect(s)"
             $bandeau.BackColor = [System.Drawing.Color]::FromArgb(179, 38, 30)
         } else {
@@ -96,17 +139,25 @@ function Show-Verdict([string]$Quoi, [string[]]$Alertes, [string]$Note) {
         $boutons = New-Object System.Windows.Forms.FlowLayoutPanel
         $boutons.AutoSize = $true; $boutons.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 0)
         $annuler = New-Object System.Windows.Forms.Button
-        $annuler.Text = 'Annuler'; $annuler.AutoSize = $true; $annuler.DialogResult = 'Cancel'
+        $annuler.Text = $(if ($Bloque) { 'Fermer' } else { 'Annuler' }); $annuler.AutoSize = $true; $annuler.DialogResult = 'Cancel'
         $ouvrir = New-Object System.Windows.Forms.Button
         $ouvrir.Text = 'Ouvrir dans la sandbox'; $ouvrir.AutoSize = $true; $ouvrir.DialogResult = 'OK'
-        $boutons.Controls.Add($annuler); $boutons.Controls.Add($ouvrir)
+        $boutons.Controls.Add($annuler)
+        if ($Reglages.AdresseSignalement) {
+            $signaler = New-Object System.Windows.Forms.Button
+            $signaler.Text = "Signaler à l'informatique"; $signaler.AutoSize = $true; $signaler.DialogResult = 'Retry'
+            $boutons.Controls.Add($signaler)
+        }
+        if (-not $Bloque) { $boutons.Controls.Add($ouvrir) }
         $pile.Controls.Add($boutons)
 
         $f.Controls.Add($pile)
         $f.CancelButton = $annuler
         $f.ActiveControl = $annuler
-        return ($f.ShowDialog().ToString() -eq 'OK')
+        $choix = $f.ShowDialog().ToString()
     } finally { $f.Dispose() }
+    if ($choix -eq 'Retry') { Send-Signalement $Quoi $Alertes $Empreinte; return $false }
+    return ($choix -eq 'OK' -and -not $Bloque)
 }
 
 function Write-Journal([string]$Type, [string]$Objet, [string]$Empreinte, [string]$Resultat) {
@@ -179,10 +230,15 @@ function Open-Fichier([string]$Chemin) {
     if (-not (Test-Path -LiteralPath $copie)) { throw "La copie a disparu : l'antivirus l'a sans doute bloquée." }
 
     $empreinte = (Get-FileHash -LiteralPath $copie -Algorithm SHA256).Hash
+    if ($Reglages.ExtensionsRefusees -contains $ext) {
+        Write-Journal 'Fichier' $source.Name $empreinte "Refuse : type .$ext interdit"
+        [void](Show-Verdict "Fichier : $(Format-Nom $source.Name)" @("Les fichiers .$ext sont interdits par votre entreprise.") '' $empreinte -Bloque)
+        return
+    }
     $avis = Get-AvisDefender $copie
     if ($avis -eq 'Menace') {
         Write-Journal 'Fichier' $source.Name $empreinte 'Refuse : menace detectee'
-        [void](Show-Message "Microsoft Defender a détecté une menace dans :`n$(Format-Nom $source.Name)`n`nLe fichier ne sera pas ouvert. Supprimez-le." 'Error')
+        [void](Show-Verdict "Fichier : $(Format-Nom $source.Name)" @('Microsoft Defender a détecté une menace.') "N'ouvrez pas ce fichier et supprimez-le." $empreinte -Bloque)
         return
     }
     $alertes = @(Get-AlertesFichier $copie $source.Name)
@@ -190,7 +246,7 @@ function Open-Fichier([string]$Chemin) {
 
     $note = 'Internet sera coupé dans la sandbox.'
     if ($Office -contains $ext) { $note += " Office n'y est pas installé : pour lire ce document, utilisez plutôt Dangerzone." }
-    if (-not (Show-Verdict "Fichier : $(Format-Nom $source.Name)" $alertes $note)) { Write-Journal 'Fichier' $source.Name $empreinte 'Annule'; return }
+    if (-not (Show-Verdict "Fichier : $(Format-Nom $source.Name)" $alertes $note $empreinte)) { Write-Journal 'Fichier' $source.Name $empreinte 'Annule'; return }
 
     Write-Journal 'Fichier' $source.Name $empreinte "Ouvert dans la sandbox ($($alertes.Count) alerte(s))"
     Start-Sandbox $session $false "explorer.exe $DossierSas"
@@ -214,6 +270,13 @@ function Open-Lien([string]$Adresse) {
         Write-Journal 'Lien' '' '' 'Refuse : lien invalide ou reseau interne'
         [void](Show-Message $analyse.Raison 'Error'); return
     }
+    if (Test-Domaine $analyse.Hote $Reglages.SitesInterdits) {
+        Write-Journal 'Lien' $analyse.Hote '' 'Refuse : site interdit'
+        [void](Show-Verdict "Site réel : $($analyse.Hote)" @('Ce site est interdit par votre entreprise.') '' -Bloque)
+        return
+    }
+    $imitation = Get-AlerteImitation $analyse.Hote $Reglages.NomsProteges
+    if ($imitation) { $analyse.Alertes = @($imitation) + $analyse.Alertes }
     $note = 'Ne saisissez AUCUN mot de passe dans la sandbox : il serait volé comme ailleurs.'
     if (-not (Show-Verdict "Site réel : $($analyse.Hote)" $analyse.Alertes $note)) { Write-Journal 'Lien' $analyse.Hote '' 'Annule'; return }
 
@@ -258,6 +321,11 @@ function Invoke-Autotest {
         Assert 'Nom falsifié repéré' (@(Get-AlertesFichier $temp ('a' + [char]0x202E + 'b.txt')).Count -eq 1)
     } finally { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue }
 
+    Assert 'Site imitateur repéré' ([bool](Get-AlerteImitation 'micros0ft.com' @()))
+    Assert 'Vrai site non signalé' (-not (Get-AlerteImitation 'login.microsoftonline.com' @()))
+    $r = Get-Reglages
+    Write-Host "        Réglages : $($r.NomsProteges.Count) nom(s) protégé(s), $($r.SitesInterdits.Count) site(s) interdit(s), $($r.ExtensionsRefusees.Count) type(s) refusé(s), signalement : $(if ($r.AdresseSignalement) { $r.AdresseSignalement } else { 'désactivé' })"
+    Assert "Réglages tous valides $($r.Ignores -join ' ; ')" ($r.Ignores.Count -eq 0)
     Assert 'Windows Sandbox installé' ((Test-Path (Join-Path $env:SystemRoot 'System32\WindowsSandbox.exe')) -or ($null -ne [Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey('.wsb')))
     if ($script:Echecs) { Write-Host "`n$($script:Echecs) échec(s) : n'utilisez pas encore l'outil." -ForegroundColor Red; exit 1 }
     Write-Host "`nTous les tests sont passés." -ForegroundColor Green
@@ -270,6 +338,7 @@ $verrou = New-Object Threading.Mutex($false, 'Local\Saspect')
 $acquis = $false
 $codeSortie = 0
 try {
+    $Reglages = Get-Reglages
     try { $acquis = $verrou.WaitOne(0) } catch [Threading.AbandonedMutexException] { $acquis = $true }
     if (-not $acquis -or (Test-SandboxOuverte)) {
         [void](Show-Message "Une sandbox est déjà ouverte. Fermez-la d'abord (une seule à la fois).")

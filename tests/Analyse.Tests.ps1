@@ -63,3 +63,27 @@ Describe 'Configuration de la sandbox' {
     It 'active ProtectedClient' { $c.ProtectedClient | Should -Be 'Enable' }
     It 'echappe les caracteres speciaux' { $c.MappedFolders.MappedFolder.HostFolder | Should -Be 'C:\A & B\<x>' }
 }
+
+Describe 'Sites imitateurs' {
+    It 'signale <_>' -ForEach 'micros0ft.com', 'mlcrosoft.com', 'rnicrosoft.com', 'microsfot.com', 'micro-soft.com', 'login.paypa1.com', 'paypal-securite.com', 'microsoft.login-verif.example', 'xn--pypal-4ve.com', 'impots.gouv.fr.remboursement.example', 'dupond-sa.fr', 'dupont-sa.com', 'dupont-sa.sharepoint.com', 'ameli-remboursement.fr' { Get-AlerteImitation $_ @('dupont-sa.fr') | Should -Not -BeNullOrEmpty }
+    It 'ne signale pas <_>' -ForEach 'www.microsoft.com', 'login.microsoftonline.com', 'google.fr', 'laposte.net', 'www.impots.gouv.fr', 'intranet.dupont-sa.fr', 'example.com', 'wikipedia.org', 'service-public.fr', '8.8.8.8', 'github.com' { Get-AlerteImitation $_ @('dupont-sa.fr') | Should -BeNullOrEmpty }
+    It 'fonctionne sans aucun nom configure' { Get-AlerteImitation 'example.com' @() | Should -BeNullOrEmpty }
+    It 'bloque un domaine et ses sous-domaines, sans deborder' {
+        Test-Domaine 'a.interdit.example' @('interdit.example') | Should -BeTrue
+        Test-Domaine 'pasinterdit.example' @('interdit.example') | Should -BeFalse
+    }
+}
+
+Describe 'Modele GPO' {
+    It 'correspond aux reglages lus par Saspect' {
+        $racine = Split-Path $PSScriptRoot -Parent
+        $admx = [xml](Get-Content (Join-Path $racine 'gpo\Saspect.admx') -Raw -Encoding UTF8)
+        $adml = [xml](Get-Content (Join-Path $racine 'gpo\fr-FR\Saspect.adml') -Raw -Encoding UTF8)
+        $code = Get-Content (Join-Path $racine 'src\Saspect.ps1') -Raw -Encoding UTF8
+        $textes = @($adml.policyDefinitionResources.resources.stringTable.string | ForEach-Object { $_.id })
+        foreach ($p in $admx.policyDefinitions.policies.policy) {
+            $code | Should -Match $p.GetAttribute('name')
+            $textes | Should -Contain $p.GetAttribute('name')
+        }
+    }
+}

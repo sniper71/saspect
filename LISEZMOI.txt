@@ -1,4 +1,4 @@
-﻿SASPECT - version 0.3.0-dev (à tester sur un seul PC avant tout déploiement)
+﻿SASPECT - version 0.4.0-dev (à tester sur un seul PC avant tout déploiement)
 
 INSTALLER
 1. Extrayez le zip dans C:\SaspectInstall
@@ -24,6 +24,20 @@ EXTENSION CHROME / EDGE (après l'installation de Saspect)
 3. « Charger l'extension non empaquetée », puis choisissez
    C:\Program Files\Saspect\extension
 Un « ! » rouge sur l'icône signale une erreur : survolez-la pour la lire.
+
+RÉGLAGES DE L'ENTREPRISE (facultatif)
+Par GPO : copiez gpo\Saspect.admx dans PolicyDefinitions et
+gpo\fr-FR\Saspect.adml dans PolicyDefinitions\fr-FR, puis ouvrez
+Configuration ordinateur > Modèles d'administration > Saspect.
+
+Sur un seul PC, en PowerShell administrateur (exemples à adapter) :
+   $k = 'HKLM:\SOFTWARE\Policies\Saspect'
+   New-Item $k -Force | Out-Null
+   Set-ItemProperty $k NomsProteges -Type MultiString -Value 'exemple.fr','mabanque.example'
+   Set-ItemProperty $k SitesInterdits -Type MultiString -Value 'site-interdit.example'
+   Set-ItemProperty $k ExtensionsRefusees -Type MultiString -Value 'iso','img','vhd'
+   Set-ItemProperty $k AdresseSignalement -Value 'informatique@exemple.fr'
+L'autotest affiche les réglages reconnus et signale ceux qui sont mal écrits.
 
 À SAVOIR
 - La sandbox utilise le DNS public Quad9, qui reçoit donc les noms des sites

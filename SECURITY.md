@@ -14,7 +14,7 @@ Ne créez pas de ticket public. Utilisez **Security > Report a vulnerability** s
 | Site malveillant connu | DNS Quad9 dans la sandbox | Site récent ou inconnu ; adresse IP directe |
 | Site ou extension qui appelle Saspect | Un seul identifiant autorisé, lien revalidé, confirmation obligatoire | Un programme déjà présent sur le PC peut aussi lancer Saspect |
 | Modification de l'outil installé | Program Files, signature vérifiée avec `-ExigerSignature` | Un administrateur compromis ; une GPO autre que `AllSigned` empêche la vérification à chaque lancement |
-| Phishing | Vrai nom du site affiché, avertissement | Un mot de passe saisi reste volé |
+| Phishing | Vrai nom du site affiché, détection des noms imités | Un mot de passe saisi reste volé |
 
 ## Données
 

@@ -110,6 +110,82 @@ function Get-AnalyseLien([string]$Texte) {
     return $resultat
 }
 
+# ---------- Sites imitateurs ----------
+# Services souvent imites. Les noms propres a l'entreprise viennent des reglages.
+$MarquesConnues = 'microsoft.com','microsoftonline.com','google.com','paypal.com','amazon.fr','icloud.com','netflix.com','docusign.com','linkedin.com','facebook.com','impots.gouv.fr','antai.gouv.fr','ameli.fr','laposte.fr','chronopost.fr'
+# Lettres cyrilliques et grecques d'apparence latine, et leur equivalent.
+$LettresPieges = 'асеорхуіјѕԁο'
+$LettresVraies = 'aceopxyijsdo'
+
+function Test-Domaine([string]$Hote, [string[]]$Domaines) {
+    foreach ($d in $Domaines) { if ($d -and ($Hote -eq $d -or $Hote.EndsWith(".$d"))) { return $true } }
+    return $false
+}
+
+# Partie distinctive d'un nom : "microsoft" pour login.microsoft.com, "impots" pour www.impots.gouv.fr
+function Get-NomPrincipal([string]$Hote) {
+    $p = @($Hote.Split('.'))
+    if ($p.Count -lt 2) { return $Hote }
+    if ($p.Count -ge 3 -and $p[-1].Length -eq 2 -and $p[-2] -in 'gouv','co','com','org','net','ac','asso') { return $p[-3] }
+    return $p[-2]
+}
+
+# Ramene les lettres qui se ressemblent a une meme forme.
+function Get-FormeVisuelle([string]$Nom) {
+    if ($Nom.StartsWith('xn--')) {
+        try { $Nom = (New-Object Globalization.IdnMapping).GetUnicode($Nom) } catch { Write-Verbose 'Nom international illisible.' }
+    }
+    $b = New-Object Text.StringBuilder
+    foreach ($c in $Nom.ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD).ToCharArray()) {
+        if ([Globalization.CharUnicodeInfo]::GetUnicodeCategory($c) -eq 'NonSpacingMark') { continue }
+        $i = $LettresPieges.IndexOf($c)
+        if ($i -ge 0) { $c = $LettresVraies[$i] }
+        [void]$b.Append($c)
+    }
+    return $b.ToString().Replace('rn', 'm').Replace('vv', 'w').Replace('0', 'o').Replace('1', 'l').Replace('i', 'l').Replace('3', 'e').Replace('5', 's')
+}
+
+# Vrai si les deux noms different d'une seule faute : lettre ajoutee, oubliee, changee ou inversee.
+function Test-UneFaute([string]$A, [string]$B) {
+    if ($A.Length -gt $B.Length) { $A, $B = $B, $A }
+    if ($B.Length - $A.Length -gt 1 -or $A -ceq $B) { return $false }
+    $i = 0
+    while ($i -lt $A.Length -and $A[$i] -ceq $B[$i]) { $i++ }
+    if ($A.Length -lt $B.Length) { return ($A.Substring($i) -ceq $B.Substring($i + 1)) }
+    if ($A.Substring($i + 1) -ceq $B.Substring($i + 1)) { return $true }
+    return ($i + 1 -lt $A.Length -and $A[$i] -ceq $B[$i + 1] -and $A[$i + 1] -ceq $B[$i] -and $A.Substring($i + 2) -ceq $B.Substring($i + 2))
+}
+
+# Renvoie un avertissement, ou une chaine vide.
+function Get-AlerteImitation([string]$Hote, [string[]]$NomsProteges) {
+    $ip = $null
+    if ([Net.IPAddress]::TryParse($Hote, [ref]$ip)) { return '' }
+    $Hote = $Hote.ToLowerInvariant()
+    $tous = @(@($NomsProteges) + $MarquesConnues | Where-Object { $_ })
+    if (Test-Domaine $Hote $tous) { return '' }
+
+    $nom = Get-NomPrincipal $Hote
+    $forme = (Get-FormeVisuelle $nom).Replace('-', '')
+    $parties = @($Hote.Split('.') | Where-Object { $_ } | ForEach-Object { "-$(Get-FormeVisuelle $_)-" })
+    foreach ($vrai in $tous) {
+        $nomVrai = Get-NomPrincipal $vrai
+        $formeVraie = (Get-FormeVisuelle $nomVrai).Replace('-', '')
+        if ($nom -ceq $nomVrai) {
+            # google.fr ou laposte.net sont legitimes : seuls les noms de l'entreprise sont stricts.
+            if ($NomsProteges -contains $vrai) { return "Même nom que $vrai, mais avec une autre terminaison : ce n'est pas le site habituel." }
+            continue
+        }
+        if ($forme -ceq $formeVraie -or ($formeVraie.Length -ge 6 -and (Test-UneFaute $forme $formeVraie))) {
+            return "Ce nom imite $vrai : probable tentative d'hameçonnage."
+        }
+        $motif = "-$(Get-FormeVisuelle $nomVrai)-"
+        if ($formeVraie.Length -ge 4 -and @($parties | Where-Object { $_.Contains($motif) }).Count) {
+            return "L'adresse contient le nom de $vrai, mais le site ne lui appartient pas."
+        }
+    }
+    return ''
+}
+
 # ---------- Configuration de la sandbox ----------
 function New-ConfigSandbox([string]$DossierHote, [bool]$Reseau, [string]$Commande) {
     $hoteXml = [Security.SecurityElement]::Escape($DossierHote)

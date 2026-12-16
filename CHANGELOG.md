@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.4.0-dev (non publiée)
+- Ajout : alerte si un site imite un service connu ou un nom de l'entreprise.
+- Ajout : bouton « Signaler à l'informatique », qui prépare un mail.
+- Ajout : réglages par GPO (noms protégés, sites interdits, types refusés, adresse de signalement).
+
 ## 0.3.0-dev (non publiée)
 - Ajout : extension Chrome et Edge, sans accès au contenu des pages.
 - Ajout : raccourci Ctrl+Alt+S, avec le lien copié déjà rempli.

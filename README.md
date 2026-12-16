@@ -4,7 +4,7 @@
 
 Ouvre une pièce jointe ou un lien douteux dans Windows Sandbox plutôt que sur le PC.
 
-> **État : 0.3.0-dev, non validé.** Ne pas déployer avant la réussite des tests automatiques et d'un essai sur un vrai PC.
+> **État : 0.4.0-dev, non validé.** Ne pas déployer avant la réussite des tests automatiques et d'un essai sur un vrai PC.
 
 Nécessite Windows Pro, Entreprise ou Éducation. Installation et utilisation : [LISEZMOI.txt](LISEZMOI.txt).
 
@@ -15,6 +15,7 @@ Nécessite Windows Pro, Entreprise ou Éducation. Installation et utilisation : 
 | `src/Invite-Lien.ps1` | Script exécuté dans la sandbox pour les liens |
 | `src/Hote-Navigateur.ps1` | Reçoit les liens de l'extension |
 | `extension/` | Extension Chrome et Edge |
+| `gpo/` | Modèle de stratégie de groupe |
 | `outils/Signer.ps1` | Crée une copie signée |
 | `tests/` | Tests automatiques |
 | `SECURITY.md` | Ce que l'outil protège, et ce qu'il ne protège pas |

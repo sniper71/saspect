@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions" revision="1.0" schemaVersion="1.0">
+  <displayName>Saspect</displayName>
+  <description>Réglages de Saspect</description>
+  <resources>
+    <stringTable>
+      <string id="Saspect">Saspect</string>
+      <string id="SaspectVersion">Saspect 0.4 ou version ultérieure</string>
+      <string id="NomsProteges">Noms à protéger contre les imitations</string>
+      <string id="NomsProteges_Aide">Un domaine par ligne, par exemple exemple.fr. Saspect avertit si un lien imite l'un de ces noms. Ajoutez aussi vos adresses légitimes chez des prestataires, par exemple exemple.sharepoint.com, pour éviter de fausses alertes.</string>
+      <string id="SitesInterdits">Sites interdits</string>
+      <string id="SitesInterdits_Aide">Un domaine par ligne. Saspect refuse d'ouvrir ces sites et leurs sous-domaines. Ce réglage ne bloque pas la navigation en dehors de Saspect.</string>
+      <string id="ExtensionsRefusees">Types de fichiers refusés</string>
+      <string id="ExtensionsRefusees_Aide">Une extension par ligne, sans point, par exemple iso. Saspect refuse d'ouvrir ces fichiers, même dans la sandbox.</string>
+      <string id="AdresseSignalement">Adresse de signalement</string>
+      <string id="AdresseSignalement_Aide">Adresse qui reçoit les signalements. Si elle est vide, le bouton de signalement n'apparaît pas.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="NomsProteges">
+        <multiTextBox refId="NomsProteges">Noms à protéger contre les imitations</multiTextBox>
+      </presentation>
+      <presentation id="SitesInterdits">
+        <multiTextBox refId="SitesInterdits">Sites interdits</multiTextBox>
+      </presentation>
+      <presentation id="ExtensionsRefusees">
+        <multiTextBox refId="ExtensionsRefusees">Types de fichiers refusés</multiTextBox>
+      </presentation>
+      <presentation id="AdresseSignalement">
+        <textBox refId="AdresseSignalement"><label>Adresse de signalement</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>
