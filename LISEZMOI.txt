@@ -1,4 +1,4 @@
-﻿SASPECT - version 0.2.0-dev (à tester sur un seul PC avant tout déploiement)
+﻿SASPECT - version 0.3.0-dev (à tester sur un seul PC avant tout déploiement)
 
 INSTALLER
 1. Extrayez le zip dans C:\SaspectInstall
@@ -12,11 +12,22 @@ INSTALLER
 UTILISER
 - Pièce jointe : enregistrez-la SANS l'ouvrir, puis clic droit > Ouvrir avec
   Saspect. Sous Windows 11 : clic droit > Afficher plus d'options.
-- Lien : copiez-le, puis menu Démarrer > « Ouvrir un lien en securite ».
+- Lien : copiez-le, puis Ctrl+Alt+S (ou menu Démarrer > « Ouvrir un lien en
+  securite »). Le lien copié est déjà rempli.
+- Chrome et Edge : clic droit sur un lien > Ouvrir avec Saspect.
 - Fermez la sandbox : son contenu et la copie du fichier sont effacés.
   Le fichier d'origine reste sur le PC : supprimez-le s'il est suspect.
 
+EXTENSION CHROME / EDGE (après l'installation de Saspect)
+1. Ouvrez chrome://extensions ou edge://extensions
+2. Activez le « Mode développeur »
+3. « Charger l'extension non empaquetée », puis choisissez
+   C:\Program Files\Saspect\extension
+Un « ! » rouge sur l'icône signale une erreur : survolez-la pour la lire.
+
 À SAVOIR
+- La sandbox utilise le DNS public Quad9, qui reçoit donc les noms des sites
+  visités dans la sandbox.
 - Ne tapez jamais de mot de passe dans la sandbox.
 - Office n'y est pas installé : utilisez Dangerzone pour Word et Excel.
 - « Aucun indice suspect » ne signifie pas « sans danger ».
@@ -24,7 +35,8 @@ UTILISER
   programme malveillant qui y prend le contrôle pourrait le retirer.
 - Si la sandbox ne démarre pas, vérifiez que la virtualisation est activée dans
   le BIOS/UEFI.
-- Journal : %LOCALAPPDATA%\Saspect\journal.csv
+- Journal : %LOCALAPPDATA%\Saspect\journal.csv et journal Windows
+  « Application », source Saspect (1000 : information, 1001 : refus).
 
 DÉSINSTALLER (en administrateur)
    powershell -ExecutionPolicy Bypass -File C:\SaspectInstall\Desinstaller.ps1

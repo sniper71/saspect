@@ -4,23 +4,26 @@
   Principe : en cas d'erreur ou de doute technique, rien n'est ouvert sur le PC.
 
   Saspect.ps1 -Fichier "C:\chemin\fichier.pdf"
-  Saspect.ps1 -Lien
+  Saspect.ps1 -Lien                (propose le lien du presse-papiers)
+  Saspect.ps1 -LienCode <base64>   (appel par l'extension du navigateur)
   Saspect.ps1 -Test      (autotest, n'ouvre pas la sandbox)
 #>
 param(
     [string]$Fichier,
     [switch]$Lien,
+    [string]$LienCode,
     [switch]$Test
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName Microsoft.VisualBasic
 
 Import-Module (Join-Path $PSScriptRoot 'Analyse.psm1') -Force
 
-$Version     = '0.2.0-dev'
+$Version     = '0.3.0-dev'
 $Titre       = 'Saspect'
 $Racine      = Join-Path $env:LOCALAPPDATA 'Saspect'
 $Sessions    = Join-Path $Racine 'sessions'
@@ -39,11 +42,85 @@ function Show-Message([string]$Texte, [string]$Icone = 'Information', [string]$B
     } finally { $proprietaire.Dispose() }
 }
 
+# Rend visibles les caracteres qui falsifient l'affichage d'un nom.
+function Format-Nom([string]$Nom) {
+    return ($Nom -replace '[\u0000-\u001F\u200B-\u200F\u202A-\u202E\u2066-\u2069]', '[caractère caché]')
+}
+
+# Fenetre de decision. Renvoie $true seulement si la personne clique sur "Ouvrir".
+function Show-Verdict([string]$Quoi, [string[]]$Alertes, [string]$Note) {
+    $nombre = @($Alertes | Where-Object { $_ }).Count
+    $f = New-Object System.Windows.Forms.Form
+    try {
+        $f.Text = $Titre; $f.TopMost = $true; $f.StartPosition = 'CenterScreen'
+        $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
+        $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+        $f.AutoSize = $true; $f.AutoSizeMode = 'GrowAndShrink'
+        $f.BackColor = [System.Drawing.Color]::White
+
+        $pile = New-Object System.Windows.Forms.FlowLayoutPanel
+        $pile.FlowDirection = 'TopDown'; $pile.WrapContents = $false; $pile.AutoSize = $true
+        $pile.Padding = New-Object System.Windows.Forms.Padding 16
+
+        # Jamais de vert : l'absence d'indice ne prouve pas que l'element est sur.
+        $bandeau = New-Object System.Windows.Forms.Label
+        $bandeau.AutoSize = $false; $bandeau.Width = 480; $bandeau.Height = 44
+        $bandeau.TextAlign = 'MiddleCenter'; $bandeau.ForeColor = [System.Drawing.Color]::White
+        $bandeau.Font = New-Object System.Drawing.Font('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)
+        if ($nombre -ge 1) {
+            $bandeau.Text = "$nombre indice(s) suspect(s)"
+            $bandeau.BackColor = [System.Drawing.Color]::FromArgb(179, 38, 30)
+        } else {
+            $bandeau.Text = 'Aucun indice trouvé, sans garantie'
+            $bandeau.BackColor = [System.Drawing.Color]::FromArgb(55, 71, 99)
+        }
+        $pile.Controls.Add($bandeau)
+
+        # Zone de texte et non etiquette : un nom tres long reste lisible en entier.
+        $nom = New-Object System.Windows.Forms.TextBox
+        $nom.Multiline = $true; $nom.ReadOnly = $true; $nom.ScrollBars = 'Vertical'
+        $nom.Width = 480; $nom.Height = 52; $nom.TabStop = $false; $nom.Text = $Quoi
+        $pile.Controls.Add($nom)
+
+        $lignes = @($Alertes | Where-Object { $_ } | ForEach-Object { "- $_" })
+        if ($Note) { $lignes += $Note }
+        foreach ($ligne in $lignes) {
+            $e = New-Object System.Windows.Forms.Label
+            $e.AutoSize = $true; $e.UseMnemonic = $false
+            $e.MaximumSize = New-Object System.Drawing.Size(480, 0)
+            $e.Margin = New-Object System.Windows.Forms.Padding(3, 6, 3, 0)
+            $e.Text = $ligne
+            $pile.Controls.Add($e)
+        }
+
+        $boutons = New-Object System.Windows.Forms.FlowLayoutPanel
+        $boutons.AutoSize = $true; $boutons.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 0)
+        $annuler = New-Object System.Windows.Forms.Button
+        $annuler.Text = 'Annuler'; $annuler.AutoSize = $true; $annuler.DialogResult = 'Cancel'
+        $ouvrir = New-Object System.Windows.Forms.Button
+        $ouvrir.Text = 'Ouvrir dans la sandbox'; $ouvrir.AutoSize = $true; $ouvrir.DialogResult = 'OK'
+        $boutons.Controls.Add($annuler); $boutons.Controls.Add($ouvrir)
+        $pile.Controls.Add($boutons)
+
+        $f.Controls.Add($pile)
+        $f.CancelButton = $annuler
+        $f.ActiveControl = $annuler
+        return ($f.ShowDialog().ToString() -eq 'OK')
+    } finally { $f.Dispose() }
+}
+
 function Write-Journal([string]$Type, [string]$Objet, [string]$Empreinte, [string]$Resultat) {
     [pscustomobject]@{
         Date = (Get-Date).ToString('s'); Type = $Type; Objet = ($Objet -replace '^([=+\-@])', "'`$1")
         SHA256 = $Empreinte; Resultat = $Resultat
     } | Export-Csv -LiteralPath $Journal -Append -NoTypeInformation -Encoding UTF8
+    # Journal Windows : peut etre centralise par transfert d'evenements, sans partage reseau.
+    try {
+        $refus = $Resultat -like 'Refuse*'
+        Write-EventLog -LogName Application -Source Saspect -EventId $(if ($refus) { 1001 } else { 1000 }) `
+            -EntryType $(if ($refus) { 'Warning' } else { 'Information' }) `
+            -Message "Type : $Type`nObjet : $(Format-Nom $Objet)`nSHA256 : $Empreinte`nResultat : $Resultat"
+    } catch { Write-Verbose "Journal Windows indisponible : $($_.Exception.Message)" }
 }
 
 # ---------- Sandbox ----------
@@ -75,7 +152,7 @@ function Start-Sandbox([string]$Session, [bool]$Reseau, [string]$Commande) {
     if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList ('"' + $wsb + '"') }
     else { Start-Process -FilePath $wsb }
 
-    $limite = (Get-Date).AddSeconds(90)
+    $limite = (Get-Date).AddSeconds(180)
     while (-not (Test-SandboxOuverte)) {
         if ((Get-Date) -gt $limite) { throw "Windows Sandbox n'a pas démarré. Vérifiez qu'il est activé et que le PC a été redémarré." }
         Start-Sleep -Seconds 1
@@ -86,11 +163,6 @@ function Start-Sandbox([string]$Session, [bool]$Reseau, [string]$Commande) {
         Start-Sleep -Seconds 2
         if (Test-SandboxOuverte) { $absences = 0 } else { $absences++ }
     }
-}
-
-function Format-Alertes([string[]]$Alertes) {
-    if (-not $Alertes -or $Alertes.Count -eq 0) { return 'Aucun indice suspect trouvé (ce n''est pas une garantie).' }
-    return "ATTENTION :`n- " + ($Alertes -join "`n- ")
 }
 
 # ---------- Parcours ----------
@@ -110,31 +182,40 @@ function Open-Fichier([string]$Chemin) {
     $avis = Get-AvisDefender $copie
     if ($avis -eq 'Menace') {
         Write-Journal 'Fichier' $source.Name $empreinte 'Refuse : menace detectee'
-        [void](Show-Message "Microsoft Defender a détecté une menace dans :`n$($source.Name)`n`nLe fichier ne sera pas ouvert. Supprimez-le." 'Error')
+        [void](Show-Message "Microsoft Defender a détecté une menace dans :`n$(Format-Nom $source.Name)`n`nLe fichier ne sera pas ouvert. Supprimez-le." 'Error')
         return
     }
     $alertes = @(Get-AlertesFichier $copie $source.Name)
     if ($avis -eq 'Indisponible') { $alertes += "L'analyse par Microsoft Defender n'a pas pu aboutir." }
 
-    $note = ''
-    if ($Office -contains $ext) { $note = "`n`nNote : Office n'est pas installé dans la sandbox. Pour lire ce document, utilisez plutôt Dangerzone." }
-    $texte = "Fichier : $($source.Name)`n`n$(Format-Alertes $alertes)$note`n`nL'ouvrir dans la sandbox, sans Internet ?"
-    $icone = if ($alertes.Count) { 'Warning' } else { 'Question' }
-    if ((Show-Message $texte $icone 'YesNo') -ne 'Yes') { Write-Journal 'Fichier' $source.Name $empreinte 'Annule'; return }
+    $note = 'Internet sera coupé dans la sandbox.'
+    if ($Office -contains $ext) { $note += " Office n'y est pas installé : pour lire ce document, utilisez plutôt Dangerzone." }
+    if (-not (Show-Verdict "Fichier : $(Format-Nom $source.Name)" $alertes $note)) { Write-Journal 'Fichier' $source.Name $empreinte 'Annule'; return }
 
     Write-Journal 'Fichier' $source.Name $empreinte "Ouvert dans la sandbox ($($alertes.Count) alerte(s))"
     Start-Sandbox $session $false "explorer.exe $DossierSas"
 }
 
-function Open-Lien {
-    $saisie = [Microsoft.VisualBasic.Interaction]::InputBox("Collez le lien à ouvrir dans la sandbox.`n`nPour le copier sans l'ouvrir : clic droit > Copier le lien.", $Titre, '')
-    if ([string]::IsNullOrWhiteSpace($saisie)) { return }
-    $analyse = Get-AnalyseLien $saisie
-    if (-not $analyse.Valide) { [void](Show-Message $analyse.Raison 'Error'); return }
+function Get-LienPressePapiers {
+    try {
+        $texte = [System.Windows.Forms.Clipboard]::GetText()
+        if ((Get-AnalyseLien $texte).Valide) { return $texte.Trim() }
+    } catch { Write-Verbose 'Presse-papiers indisponible.' }
+    return ''
+}
 
-    $texte = "Site réel : $($analyse.Hote)`n`n$(Format-Alertes $analyse.Alertes)`n`nNe saisissez AUCUN mot de passe dans la sandbox : il serait volé comme ailleurs.`n`nOuvrir ce lien ?"
-    $icone = if ($analyse.Alertes.Count) { 'Warning' } else { 'Question' }
-    if ((Show-Message $texte $icone 'YesNo') -ne 'Yes') { Write-Journal 'Lien' $analyse.Hote '' 'Annule'; return }
+function Open-Lien([string]$Adresse) {
+    if (-not $Adresse) {
+        $Adresse = [Microsoft.VisualBasic.Interaction]::InputBox("Lien à ouvrir dans la sandbox.`n`nPour copier un lien sans l'ouvrir : clic droit > Copier le lien.", $Titre, (Get-LienPressePapiers))
+    }
+    if ([string]::IsNullOrWhiteSpace($Adresse)) { return }
+    $analyse = Get-AnalyseLien $Adresse
+    if (-not $analyse.Valide) {
+        Write-Journal 'Lien' '' '' 'Refuse : lien invalide ou reseau interne'
+        [void](Show-Message $analyse.Raison 'Error'); return
+    }
+    $note = 'Ne saisissez AUCUN mot de passe dans la sandbox : il serait volé comme ailleurs.'
+    if (-not (Show-Verdict "Site réel : $($analyse.Hote)" $analyse.Alertes $note)) { Write-Journal 'Lien' $analyse.Hote '' 'Annule'; return }
 
     $session = New-Session
     $bom = New-Object Text.UTF8Encoding $true
@@ -196,7 +277,8 @@ try {
         New-Item -ItemType Directory -Path $Sessions -Force | Out-Null
         Remove-Sessions
         if ($Fichier) { Open-Fichier $Fichier }
-        elseif ($Lien) { Open-Lien }
+        elseif ($LienCode) { Open-Lien ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($LienCode))) }
+        elseif ($Lien) { Open-Lien '' }
         else { [void](Show-Message 'Faites un clic droit sur un fichier, ou utilisez le raccourci « Ouvrir un lien en sécurité ».') }
     }
 } catch {

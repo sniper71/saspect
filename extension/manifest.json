@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Saspect",
+  "version": "0.3.0",
+  "description": "Ouvre un lien douteux dans Windows Sandbox avec Saspect.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApZ9GT/p7W6TcgdhyJ2vzppLQjpvNQMwFxp4N1V/ed/rRQhIbYLQAzFiyCzzECFCaldpsjgJCrrC8qCYHah6zRQe+hHe70qMKtLP4OdWmiCUJ9B0bVYWBs4fcnDmCWiORshMNSQfJ/MXvGGrPACgWnhk6QYzg78bBUijO58UvSfrwaBvljAhXbFh05OZex3t05DtBvFY+/Fj56KxLZXPN0ElUonFXdxme5GAZ6QWuTmhrlHPjqvTRShMzMnuMdakOUwKWLuMiNgJVpN8qeH6Qa8If27Ld+8H4eMCA8HlTTMXZmF4xDSknzwZ8XL2xyd759Te0F2UPZYMbGEEpQpSfnQIDAQAB",
+  "permissions": [
+    "contextMenus",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "arriere-plan.js"
+  },
+  "action": {
+    "default_title": "Saspect : clic droit sur un lien pour l'ouvrir en sécurité"
+  }
+}
