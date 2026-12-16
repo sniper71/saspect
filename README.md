@@ -1,4 +1,6 @@
-# Sas sécurisé
+# Saspect
+
+**Un doute ? Passez par le sas.**
 
 Ouvre une pièce jointe ou un lien douteux dans Windows Sandbox plutôt que sur le PC.
 
@@ -8,7 +10,7 @@ Nécessite Windows Pro, Entreprise ou Éducation. Installation et utilisation : 
 
 | Emplacement | Rôle |
 |---|---|
-| `src/SasSecurise.ps1` | Interface et lancement de la sandbox |
+| `src/Saspect.ps1` | Interface et lancement de la sandbox |
 | `src/Analyse.psm1` | Analyse des fichiers et des liens, configuration de la sandbox |
 | `src/Invite-Lien.ps1` | Script exécuté dans la sandbox pour les liens |
 | `tests/` | Tests automatiques |

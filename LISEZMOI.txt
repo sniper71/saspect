@@ -1,17 +1,17 @@
-﻿SAS SÉCURISÉ - version 0.2.0-dev (à tester sur un seul PC avant tout déploiement)
+﻿SASPECT - version 0.2.0-dev (à tester sur un seul PC avant tout déploiement)
 
 INSTALLER
-1. Extrayez le zip dans C:\SasInstall
+1. Extrayez le zip dans C:\SaspectInstall
 2. Ouvrez PowerShell en administrateur et lancez :
-   powershell -ExecutionPolicy Bypass -File C:\SasInstall\Installer.ps1
+   powershell -ExecutionPolicy Bypass -File C:\SaspectInstall\Installer.ps1
 3. Redémarrez si demandé.
 4. Lancez l'autotest. Toutes les lignes doivent afficher [OK] :
-   powershell -ExecutionPolicy Bypass -File "C:\Program Files\SasSecurise\SasSecurise.ps1" -Test
+   powershell -ExecutionPolicy Bypass -File "C:\Program Files\Saspect\Saspect.ps1" -Test
 5. Essayez avec un PDF sans danger, puis avec https://example.com
 
 UTILISER
-- Pièce jointe : enregistrez-la SANS l'ouvrir, puis clic droit > Ouvrir dans la
-  sandbox. Sous Windows 11 : clic droit > Afficher plus d'options.
+- Pièce jointe : enregistrez-la SANS l'ouvrir, puis clic droit > Ouvrir avec
+  Saspect. Sous Windows 11 : clic droit > Afficher plus d'options.
 - Lien : copiez-le, puis menu Démarrer > « Ouvrir un lien en securite ».
 - Fermez la sandbox : son contenu et la copie du fichier sont effacés.
   Le fichier d'origine reste sur le PC : supprimez-le s'il est suspect.
@@ -24,7 +24,7 @@ UTILISER
   programme malveillant qui y prend le contrôle pourrait le retirer.
 - Si la sandbox ne démarre pas, vérifiez que la virtualisation est activée dans
   le BIOS/UEFI.
-- Journal : %LOCALAPPDATA%\SasSecurise\journal.csv
+- Journal : %LOCALAPPDATA%\Saspect\journal.csv
 
 DÉSINSTALLER (en administrateur)
-   powershell -ExecutionPolicy Bypass -File C:\SasInstall\Desinstaller.ps1
+   powershell -ExecutionPolicy Bypass -File C:\SaspectInstall\Desinstaller.ps1

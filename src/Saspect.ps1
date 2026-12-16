@@ -1,11 +1,11 @@
 ﻿#Requires -Version 5.1
 <#
-  SasSecurise : ouvre une piece jointe ou un lien dans Windows Sandbox.
+  Saspect : ouvre une piece jointe ou un lien dans Windows Sandbox.
   Principe : en cas d'erreur ou de doute technique, rien n'est ouvert sur le PC.
 
-  SasSecurise.ps1 -Fichier "C:\chemin\fichier.pdf"
-  SasSecurise.ps1 -Lien
-  SasSecurise.ps1 -Test      (autotest, n'ouvre pas la sandbox)
+  Saspect.ps1 -Fichier "C:\chemin\fichier.pdf"
+  Saspect.ps1 -Lien
+  Saspect.ps1 -Test      (autotest, n'ouvre pas la sandbox)
 #>
 param(
     [string]$Fichier,
@@ -21,8 +21,8 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 Import-Module (Join-Path $PSScriptRoot 'Analyse.psm1') -Force
 
 $Version     = '0.2.0-dev'
-$Titre       = 'Sas sécurisé'
-$Racine      = Join-Path $env:LOCALAPPDATA 'SasSecurise'
+$Titre       = 'Saspect'
+$Racine      = Join-Path $env:LOCALAPPDATA 'Saspect'
 $Sessions    = Join-Path $Racine 'sessions'
 $Journal     = Join-Path $Racine 'journal.csv'
 $TailleMax   = 1GB
@@ -147,7 +147,7 @@ function Open-Lien {
 
 # ---------- Autotest ----------
 function Invoke-Autotest {
-    Write-Host "Sas sécurisé $Version"
+    Write-Host "Saspect $Version"
     $script:Echecs = 0
     function Assert([string]$Nom, [bool]$Ok) {
         if ($Ok) { Write-Host "[OK]    $Nom" -ForegroundColor Green }
@@ -185,7 +185,7 @@ function Invoke-Autotest {
 # ---------- Demarrage ----------
 if ($Test) { Invoke-Autotest; exit 0 }
 
-$verrou = New-Object Threading.Mutex($false, 'Local\SasSecurise')
+$verrou = New-Object Threading.Mutex($false, 'Local\Saspect')
 $acquis = $false
 $codeSortie = 0
 try {
