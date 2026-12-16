@@ -1,0 +1,30 @@
+﻿SAS SÉCURISÉ - version 0.1 (à tester sur un seul PC avant tout déploiement)
+
+INSTALLER
+1. Extrayez le zip dans C:\SasInstall
+2. Ouvrez PowerShell en administrateur et lancez :
+   powershell -ExecutionPolicy Bypass -File C:\SasInstall\Installer.ps1
+3. Redémarrez si demandé.
+4. Lancez l'autotest. Toutes les lignes doivent afficher [OK] :
+   powershell -ExecutionPolicy Bypass -File "C:\Program Files\SasSecurise\SasSecurise.ps1" -Test
+5. Essayez avec un PDF sans danger, puis avec https://example.com
+
+UTILISER
+- Pièce jointe : enregistrez-la SANS l'ouvrir, puis clic droit > Ouvrir dans la
+  sandbox. Sous Windows 11 : clic droit > Afficher plus d'options.
+- Lien : copiez-le, puis menu Démarrer > « Ouvrir un lien en securite ».
+- Fermez la sandbox : son contenu et la copie du fichier sont effacés.
+  Le fichier d'origine reste sur le PC : supprimez-le s'il est suspect.
+
+À SAVOIR
+- Ne tapez jamais de mot de passe dans la sandbox.
+- Office n'y est pas installé : utilisez Dangerzone pour Word et Excel.
+- « Aucun indice suspect » ne signifie pas « sans danger ».
+- Pour les liens, le blocage du réseau local est fait dans la sandbox : un
+  programme malveillant qui y prend le contrôle pourrait le retirer.
+- Si la sandbox ne démarre pas, vérifiez que la virtualisation est activée dans
+  le BIOS/UEFI.
+- Journal : %LOCALAPPDATA%\SasSecurise\journal.csv
+
+DÉSINSTALLER (en administrateur)
+   powershell -ExecutionPolicy Bypass -File C:\SasInstall\Desinstaller.ps1

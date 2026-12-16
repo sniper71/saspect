@@ -1,0 +1,9 @@
+*.zip
+*.wsb
+journal.csv
+sessions/
+# Ne jamais publier de certificat ni de cle
+*.pfx
+*.p12
+*.pem
+*.key
