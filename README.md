@@ -4,7 +4,7 @@
 
 Ouvre une pièce jointe ou un lien douteux dans Windows Sandbox plutôt que sur le PC.
 
-> **État : 0.4.0-dev, non validé.** Ne pas déployer avant la réussite des tests automatiques et d'un essai sur un vrai PC.
+> **État : 0.4.1-dev, non validé.** Ne pas déployer avant la réussite des tests automatiques et d'un essai sur un vrai PC.
 
 Nécessite Windows Pro, Entreprise ou Éducation. Installation et utilisation : [LISEZMOI.txt](LISEZMOI.txt).
 

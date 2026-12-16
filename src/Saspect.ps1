@@ -23,7 +23,7 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 
 Import-Module (Join-Path $PSScriptRoot 'Analyse.psm1') -Force
 
-$Version     = '0.4.0-dev'
+$Version     = '0.4.1-dev'
 $Titre       = 'Saspect'
 $Racine      = Join-Path $env:LOCALAPPDATA 'Saspect'
 $Sessions    = Join-Path $Racine 'sessions'
@@ -45,7 +45,7 @@ function Show-Message([string]$Texte, [string]$Icone = 'Information', [string]$B
 # ---------- Reglages ----------
 # Lus uniquement dans HKLM\SOFTWARE\Policies : un compte standard ne peut pas les modifier.
 function Get-Reglages {
-    $r = @{ NomsProteges = @(); SitesInterdits = @(); ExtensionsRefusees = @(); AdresseSignalement = ''; Ignores = @() }
+    $r = @{ NomsProteges = @(); SitesInterdits = @(); ExtensionsRefusees = @(); AdresseSignalement = ''; FiltrageDns = 'Quad9'; Ignores = @() }
     $cle = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Saspect')
     if ($null -eq $cle) { return $r }
     try {
@@ -64,6 +64,8 @@ function Get-Reglages {
         $mail = "$($cle.GetValue('AdresseSignalement', ''))".Trim()
         if ($mail -match '^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$') { $r.AdresseSignalement = $mail }
         elseif ($mail) { $r.Ignores += "AdresseSignalement : $mail" }
+        $dns = "$($cle.GetValue('FiltrageDns', 'Quad9'))".Trim()
+        if ($dns -in 'Quad9', 'Entreprise') { $r.FiltrageDns = $dns } else { $r.Ignores += "FiltrageDns : $dns" }
     } finally { $cle.Close() }
     return $r
 }
@@ -283,6 +285,7 @@ function Open-Lien([string]$Adresse) {
     $session = New-Session
     $bom = New-Object Text.UTF8Encoding $true
     [IO.File]::WriteAllText((Join-Path $session 'partage\lien.txt'), $analyse.Url, $bom)
+    [IO.File]::WriteAllText((Join-Path $session 'partage\dns.txt'), $Reglages.FiltrageDns, $bom)
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Invite-Lien.ps1') -Destination (Join-Path $session 'partage\demarrer.ps1')
     # Seul le nom du site est journalise : un lien complet peut contenir un jeton prive.
     Write-Journal 'Lien' $analyse.Hote '' "Ouvert dans la sandbox ($($analyse.Alertes.Count) alerte(s))"
@@ -324,7 +327,7 @@ function Invoke-Autotest {
     Assert 'Site imitateur repéré' ([bool](Get-AlerteImitation 'micros0ft.com' @()))
     Assert 'Vrai site non signalé' (-not (Get-AlerteImitation 'login.microsoftonline.com' @()))
     $r = Get-Reglages
-    Write-Host "        Réglages : $($r.NomsProteges.Count) nom(s) protégé(s), $($r.SitesInterdits.Count) site(s) interdit(s), $($r.ExtensionsRefusees.Count) type(s) refusé(s), signalement : $(if ($r.AdresseSignalement) { $r.AdresseSignalement } else { 'désactivé' })"
+    Write-Host "        Réglages : $($r.NomsProteges.Count) nom(s) protégé(s), $($r.SitesInterdits.Count) site(s) interdit(s), $($r.ExtensionsRefusees.Count) type(s) refusé(s), signalement : $(if ($r.AdresseSignalement) { $r.AdresseSignalement } else { 'désactivé' }), DNS : $($r.FiltrageDns)"
     Assert "Réglages tous valides $($r.Ignores -join ' ; ')" ($r.Ignores.Count -eq 0)
     Assert 'Windows Sandbox installé' ((Test-Path (Join-Path $env:SystemRoot 'System32\WindowsSandbox.exe')) -or ($null -ne [Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey('.wsb')))
     if ($script:Echecs) { Write-Host "`n$($script:Echecs) échec(s) : n'utilisez pas encore l'outil." -ForegroundColor Red; exit 1 }

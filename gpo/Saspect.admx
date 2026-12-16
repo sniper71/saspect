@@ -41,5 +41,15 @@
         <text id="AdresseSignalement" valueName="AdresseSignalement" required="true" />
       </elements>
     </policy>
+    <policy name="FiltrageDns" class="Machine" displayName="$(string.FiltrageDns)" explainText="$(string.FiltrageDns_Aide)" key="SOFTWARE\Policies\Saspect" presentation="$(presentation.FiltrageDns)">
+      <parentCategory ref="Saspect" />
+      <supportedOn ref="SaspectVersion" />
+      <elements>
+        <enum id="FiltrageDns" valueName="FiltrageDns" required="true">
+          <item displayName="$(string.Dns_Quad9)"><value><string>Quad9</string></value></item>
+          <item displayName="$(string.Dns_Entreprise)"><value><string>Entreprise</string></value></item>
+        </enum>
+      </elements>
+    </policy>
   </policies>
 </policyDefinitions>

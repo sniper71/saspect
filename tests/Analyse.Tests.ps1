@@ -74,6 +74,19 @@ Describe 'Sites imitateurs' {
     }
 }
 
+Describe 'Script de la sandbox' {
+    BeforeAll { $script:invite = Get-Content (Join-Path $PSScriptRoot '..\src\Invite-Lien.ps1') -Raw -Encoding UTF8 }
+    It 'est un script PowerShell valide' {
+        $erreurs = $null
+        [void][Management.Automation.Language.Parser]::ParseInput($invite, [ref]$null, [ref]$erreurs)
+        @($erreurs).Count | Should -Be 0
+    }
+    It 'bloque le reseau local avant de choisir le DNS et sans proposer de continuer' {
+        $invite.IndexOf("'Saspect UDP'") | Should -BeLessThan $invite.IndexOf('# 2. Filtrage DNS')
+        ($invite -split '# 2\. Filtrage DNS')[0] | Should -Match "'OK' 'Error'\)\s+exit 1"
+    }
+}
+
 Describe 'Modele GPO' {
     It 'correspond aux reglages lus par Saspect' {
         $racine = Split-Path $PSScriptRoot -Parent

@@ -14,6 +14,10 @@
       <string id="ExtensionsRefusees_Aide">Une extension par ligne, sans point, par exemple iso. Saspect refuse d'ouvrir ces fichiers, même dans la sandbox.</string>
       <string id="AdresseSignalement">Adresse de signalement</string>
       <string id="AdresseSignalement_Aide">Adresse qui reçoit les signalements. Si elle est vide, le bouton de signalement n'apparaît pas.</string>
+      <string id="FiltrageDns">DNS utilisé dans la sandbox</string>
+      <string id="FiltrageDns_Aide">Quad9 filtre de nombreux sites dangereux connus, mais doit être autorisé par le pare-feu. Choisissez Entreprise si votre réseau impose son propre DNS : le filtrage dépend alors de ce DNS.</string>
+      <string id="Dns_Quad9">Quad9 (par défaut)</string>
+      <string id="Dns_Entreprise">DNS de l'entreprise</string>
     </stringTable>
     <presentationTable>
       <presentation id="NomsProteges">
@@ -27,6 +31,9 @@
       </presentation>
       <presentation id="AdresseSignalement">
         <textBox refId="AdresseSignalement"><label>Adresse de signalement</label></textBox>
+      </presentation>
+      <presentation id="FiltrageDns">
+        <dropdownList refId="FiltrageDns" noSort="true" defaultItem="0">DNS à utiliser</dropdownList>
       </presentation>
     </presentationTable>
   </resources>

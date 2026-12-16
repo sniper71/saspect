@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.4.1-dev (non publiée)
+- Sécurité : le réseau local est entièrement traité avant le DNS. S'il ne peut pas être bloqué, le lien n'est plus ouvert. En 0.3 et 0.4.0, un échec de Quad9 laissait le trafic UDP local ouvert si l'on choisissait de continuer.
+- Ajout : réglage `FiltrageDns` pour utiliser le DNS de l'entreprise.
+- Correction : un refus du DNS est signalé tout de suite, sans attendre 30 secondes.
+
 ## 0.4.0-dev (non publiée)
 - Ajout : alerte si un site imite un service connu ou un nom de l'entreprise.
 - Ajout : bouton « Signaler à l'informatique », qui prépare un mail.
